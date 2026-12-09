@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Organic Risk-O-Meter</title>
+    <style>
+        :root {
+            --bg-color: #F7F5EF;
+            --surface-color: #FFFFFF;
+            --text-primary: #2C2A29;
+            --text-secondary: #6E6A66;
+            --border-subtle: #E6E2D8;
+            --accent-terracotta: #D97746;
+            --accent-sage: #52806B;
+            --accent-sage-light: rgba(82, 128, 107, 0.15);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            line-height: 1.6;
+            padding: 2.5rem 1rem;
+            display: flex;
+            justify-content: center;
+        }
+
+        .workspace {
+            width: 100%;
+            max-width: 1050px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3.5rem;
+            align-items: start;
+        }
+
+        @media (max-width: 850px) {
+            .workspace {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+        }
+
+        header {
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            font-weight: 400;
+            letter-spacing: -0.03em;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        p.subtitle {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+
+        .drawer-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .axis-drawer {
+            background: var(--surface-color);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            overflow: hidden;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .axis-drawer[open] {
+            border-color: var(--accent-sage);
+            box-shadow: 0 4px 20px -2px rgba(44, 42, 41, 0.05);
+        }
+
+        summary {
+            padding: 1.2rem 1.5rem;
+            cursor: pointer;
+            font-weight: 500;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            list-style: none;
+            user-select: none;
+        }
+
+        summary::-webkit-details-marker {
+            display: none;
+        }
+
+        summary::after {
+            content: "+";
+            color: var(--accent-terracotta);
+            font-weight: bold;
+            font-size: 1.2rem;
+            transition: transform 0.3s ease;
+        }
+
+        .axis-drawer[open] summary::after {
+            transform: rotate(45deg);
+        }
+
+        .drawer-content {
+            padding: 0 1.5rem 1.5rem 1.5rem;
+            border-top: 1px solid var(--border-subtle);
+            padding-top: 1.2rem;
+        }
+
+        .axis-desc {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            margin-bottom: 1.2rem;
+        }
+
+        .slider-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .val-badge {
+            color: var(--accent-terracotta);
+            font-variant-numeric: tabular-nums;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 8px;
+            background: #EFECE6;
+            border-radius: 4px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--accent-terracotta);
+            cursor: pointer;
+            border: 2px solid #FFFFFF;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+            transition: transform 0.15s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        .visualizer-card {
+            position: sticky;
+            top: 2.5rem;
+            background: var(--surface-color);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 2.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 4px 20px -2px rgba(44, 42, 41, 0.04);
+        }
+
+        svg {
+            width: 100%;
+            max-width: 420px;
+            height: auto;
+            overflow: visible;
+        }
+
+        .polygon {
+            fill: var(--accent-sage-light);
+            stroke: var(--accent-sage);
+            stroke-width: 2.5;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .axis-line {
+            stroke: #EAE6DF;
+            stroke-width: 1.5;
+        }
+
+        .grid-circle {
+            fill: none;
+            stroke: #EAE6DF;
+            stroke-width: 1;
+            stroke-dasharray: 4;
+        }
+
+        .axis-label {
+            fill: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            text-anchor: middle;
+        }
+
+        .actions {
+            margin-top: 2rem;
+            display: flex;
+            gap: 1rem;
+            width: 100%;
+        }
+
+        button {
+            flex: 1;
+            padding: 0.8rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-subtle);
+            background: transparent;
+            color: var(--text-primary);
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s ease, border-color 0.2s ease;
+        }
+
+        button.primary {
+            background: var(--accent-sage);
+            color: #FFFFFF;
+            border-color: var(--accent-sage);
+        }
+
+        button:hover {
+            border-color: var(--accent-terracotta);
+        }
+
+        button.primary:hover {
+            background: #466e5b;
+            border-color: #466e5b;
+        }
+    </style>
+</head>
+<body>
+
+<div class="workspace">
+    <div>
+        <header>
+            <h1>Risk-O-Meter</h1>
+            <p class="subtitle">An organic assessment of your comfort across different forms of exposure.</p>
+        </header>
+
+        <div class="drawer-list" id="drawers"></div>
+    </div>
+
+    <div class="visualizer-card">
+        <svg id="chart-svg" viewBox="0 0 500 500">
+            <g id="grid"></g>
+            <polygon id="radar-polygon" class="polygon" points="" />
+            <g id="axes"></g>
+        </svg>
+
+        <div class="actions">
+            <button id="reset-btn">Reset</button>
+            <button class="primary" id="export-btn">Export PNG</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const axesData = [
+        {
+            id: 'social',
+            name: 'Social Risk',
+            desc: 'Putting your social standing on the line. This includes striking up conversations with strangers, networking, public speaking, or putting yourself out there in groups where judgment is possible.'
+        },
+        {
+            id: 'emotional',
+            name: 'Emotional Risk',
+            desc: 'Opening yourself up to psychological vulnerability. This means expressing true feelings, offering candid feedback, or risking rejection, heartbreak, and emotional exposure.'
+        },
+        {
+            id: 'financial',
+            name: 'Financial Risk',
+            desc: 'Putting tangible resources at stake. This involves investing capital, starting a business venture, or making financial bets where losing money is a real, measurable outcome.'
+        },
+        {
+            id: 'physical',
+            name: 'Physical Risk',
+            desc: 'Engaging with bodily danger or discomfort. This covers adventure sports, extreme physical challenges, or tasks that push your physical limits and threaten bodily harm.'
+        },
+        {
+            id: 'intellectual',
+            name: 'Intellectual Risk',
+            desc: 'Operating outside your zone of competence. This involves sharing half-formed ideas, asking "naive" questions, or tackling complex problems where you risk looking uninformed.'
+        },
+        {
+            id: 'political',
+            name: 'Political Risk',
+            desc: 'Challenging the established order. This includes advocating for controversial ideas, taking leadership stands, pushing for organizational change, or engaging in public activism.'
+        }
+    ];
+
+    const STORAGE_KEY = 'riskometer_state_v1';
+    const center = 250;
+    const radius = 170;
+
+    const drawersContainer = document.getElementById('drawers');
+    const gridGroup = document.getElementById('grid');
+    const axesGroup = document.getElementById('axes');
+    const polygon = document.getElementById('radar-polygon');
+
+    // Load state
+    function loadState() {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+            try {
+                return JSON.parse(saved);
+            } catch (e) {
+                console.error("Failed to parse state", e);
+            }
+        }
+        // Default values
+        return {
+            social: 5,
+            emotional: 5,
+            financial: 5,
+            physical: 5,
+            intellectual: 5,
+            political: 5
+        };
+    }
+
+    function saveState(state) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function init() {
+        const state = loadState();
+        renderUI(state);
+        bindEvents(state);
+        updateChart(state);
+    }
+
+    function renderUI(state) {
+        drawersContainer.innerHTML = axesData.map((axis, index) => `
+            <details class="axis-drawer" ${index === 0 ? 'open' : ''}>
+                <summary>
+                    <span>${axis.name}</span>
+                </summary>
+                <div class="drawer-content">
+                    <p class="axis-desc">${axis.desc}</p>
+                    <div class="slider-wrapper">
+                        <div class="slider-header">
+                            <span>Comfort Level</span>
+                            <span class="val-badge" id="val-${axis.id}">${state[axis.id]}</span>
+                        </div>
+                        <input type="range" min="0" max="10" value="${state[axis.id]}" data-id="${axis.id}">
+                    </div>
+                </div>
+            </details>
+        `).join('');
+
+        renderGrid();
+    }
+
+    function renderGrid() {
+        gridGroup.innerHTML = '';
+        const levels = [0.2, 0.4, 0.6, 0.8, 1];
+        
+        levels.forEach(level => {
+            const r = radius * level;
+            const points = axesData.map((_, i) => {
+                const angle = (Math.PI * 2 * i) / axesData.length - Math.PI / 2;
+                return `${center + r * Math.cos(angle)},${center + r * Math.sin(angle)}`;
+            }).join(' ');
+
+            gridGroup.innerHTML += `<polygon points="${points}" class="grid-circle" />`;
+        });
+    }
+
+    function bindEvents(state) {
+        const inputs = drawersContainer.querySelectorAll('input[type="range"]');
+
+        inputs.forEach(input => {
+            input.addEventListener('input', (e) => {
+                const id = e.target.getAttribute('data-id');
+                const val = parseInt(e.target.value, 10);
+                
+                document.getElementById(`val-${id}`).innerText = val;
+                state[id] = val;
+                
+                saveState(state);
+                updateChart(state);
+            });
+        });
+
+        document.getElementById('reset-btn').addEventListener('click', () => {
+            const defaultState = {
+                social: 5, emotional: 5, financial: 5,
+                physical: 5, intellectual: 5, political: 5
+            };
+            saveState(defaultState);
+            Object.assign(state, defaultState);
+            
+            inputs.forEach(input => {
+                const id = input.getAttribute('data-id');
+                input.value = defaultState[id];
+                document.getElementById(`val-${id}`).innerText = defaultState[id];
+            });
+
+            updateChart(state);
+        });
+
+        document.getElementById('export-btn').addEventListener('click', exportChart);
+    }
+
+    function updateChart(state) {
+        // Render axes labels and lines
+        axesGroup.innerHTML = '';
+        const polygonPoints = axesData.map((axis, i) => {
+            const angle = (Math.PI * 2 * i) / axesData.length - Math.PI / 2;
+            
+            // Axis line
+            const x2 = center + (radius + 20) * Math.cos(angle);
+            const y2 = center + (radius + 20) * Math.sin(angle);
+            axesGroup.innerHTML += `<line x1="${center}" y1="${center}" x2="${x2}" y2="${y2}" class="axis-line" />`;
+            
+            // Label
+            const labelX = center + (radius + 40) * Math.cos(angle);
+            const labelY = center + (radius + 40) * Math.sin(angle);
+            axesGroup.innerHTML += `<text x="${labelX}" y="${labelY + 5}" class="axis-label">${axis.name.split(' ')[0]}</text>`;
+
+            // Polygon point
+            const value = state[axis.id];
+            const r = (value / 10) * radius;
+            const px = center + r * Math.cos(angle);
+            const py = center + r * Math.sin(angle);
+            
+            return `${px},${py}`;
+        }).join(' ');
+
+        polygon.setAttribute('points', polygonPoints);
+    }
+
+    function exportChart() {
+        const svgEl = document.getElementById('chart-svg');
+        const serializer = new XMLSerializer();
+        const source = serializer.serializeToString(svgEl);
+
+        const img = new Image();
+        const svgBlob = new Blob([source], {type: "image/svg+xml;charset=utf-8"});
+        const URL = window.URL || window.webkitURL || window;
+        const blobURL = URL.createObjectURL(svgBlob);
+
+        img.onload = function () {
+            const canvas = document.createElement('canvas');
+            canvas.width = 500;
+            canvas.height = 500;
+            const ctx = canvas.getContext('2d');
+            
+            // Draw background match
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.drawImage(img, 0, 0);
+            
+            // Trigger download
+            const png = canvas.toDataURL("image/png");
+            const downloadLink = document.createElement("a");
+            downloadLink.href = png;
+            downloadLink.download = "risk-o-meter-profile.png";
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            document.body.removeChild(downloadLink);
+            
+            URL.revokeObjectURL(blobURL);
+        };
+
+        img.src = blobURL;
+    }
+
+    init();
+</script>
+
+</body>
+</html>
